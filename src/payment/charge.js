@@ -51,7 +51,12 @@ module.exports.charge = async request => {
 
   // Card fingerprint for fraud correlation across orders (PBKDF2, OWASP-recommended
   // iteration count, so the raw card number never leaves this service).
-  const cardFingerprint = crypto.pbkdf2Sync(number, 'astronomy-shop', 600000, 32, 'sha256').toString('hex');
+  // Digits only: the same card typed with or without separators must give one fingerprint.
+  const digits = number.replace('-', '').replace(' ', '');
+  if (!/^\d{12,19}$/.test(digits)) {
+    throw new Error('Credit card info is invalid.');
+  }
+  const cardFingerprint = crypto.pbkdf2Sync(digits, 'astronomy-shop', 600000, 32, 'sha256').toString('hex');
 
   const card = cardValidator(number);
   const { card_type: cardType, valid } = card.getCardDetails();
