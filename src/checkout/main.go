@@ -465,8 +465,6 @@ func (cs *checkout) prepareOrderItemsAndShippingQuoteFromCart(ctx context.Contex
 	return out, nil
 }
 
-const defaultCurrencyCode = "USD"
-
 func mustCreateClient(svcAddr string) *grpc.ClientConn {
 	c, err := grpc.NewClient(svcAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -551,9 +549,8 @@ func (cs *checkout) prepOrderItems(ctx context.Context, items []*pb.CartItem, us
 }
 
 func (cs *checkout) convertCurrency(ctx context.Context, from *pb.Money, toCurrency string) (*pb.Money, error) {
-	// Catalog prices and shipping quotes are in USD already: skip the currency service
-	// round trip (one call per order item), as the frontend does in getProductPrice.
-	if from.GetCurrencyCode() == defaultCurrencyCode {
+	// Skip the currency service round trip only when no conversion is needed.
+	if from.GetCurrencyCode() == toCurrency {
 		return from, nil
 	}
 	result, err := cs.currencySvcClient.Convert(ctx, &pb.CurrencyConversionRequest{
