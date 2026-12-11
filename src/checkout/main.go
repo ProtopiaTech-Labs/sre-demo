@@ -566,11 +566,7 @@ func (cs *checkout) chargeCard(ctx context.Context, amount *pb.Money, paymentInf
 		paymentService = pb.NewPaymentServiceClient(c)
 	}
 
-	// A charge must finish even when the shopper's request is cancelled (browser closed,
-	// frontend timeout): otherwise the card is charged and the order is lost.
-	chargeCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	paymentResp, err := paymentService.Charge(chargeCtx, &pb.ChargeRequest{
+	paymentResp, err := paymentService.Charge(ctx, &pb.ChargeRequest{
 		Amount:     amount,
 		CreditCard: paymentInfo})
 	if err != nil {
