@@ -1,0 +1,63 @@
+# Images of every service, built from branch baseline (workflow SRE Demo Publish).
+# deploy/build.sh adds the services a commit changes on top of these.
+components:
+  ad:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/ad
+      tag: "4c2773e85b01@sha256:8f686e014d92c610c43b4b71e1b724ebb4bd909acc88f7da55acf0d54311ef3f"
+  cart:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/cart
+      tag: "4c2773e85b01@sha256:05df3f78d5bb213fae51c22a61aa34ef6e8f823b31a23b39f80695ce103b4e07"
+  checkout:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/checkout
+      tag: "4c2773e85b01@sha256:80e5a907aa796afb7e424b9d5b89bdf4ba36a1a3a73eb1ad936c5e9705c9c662"
+  currency:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/currency
+      tag: "4c2773e85b01@sha256:7e20d5c8d89e3e8c96f3a891458d3a388e5e6ea46d48214e96a053de06bcfb2e"
+  frontend:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/frontend
+      tag: "4c2773e85b01@sha256:6297cc783a3dcde313896738f35ddbde80c2f6b8f06f31e63959296de8f5d50b"
+  frontend-proxy:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/frontend-proxy
+      tag: "4c2773e85b01@sha256:7e1266f9fec0f4bb841da0fd7124e22201445c362c9a56434e11255d81b08e78"
+  image-provider:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/image-provider
+      tag: "4c2773e85b01@sha256:2388ed569707febcb4f0808094624400082d94e9120f78b59148a4ec30281830"
+  llm:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/llm
+      tag: "4c2773e85b01@sha256:e6056dfcbea0d296644fdfd6b6b38a88ce9c200d55c9bb0e29c6fdc19f0817c7"
+  load-generator:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/load-generator
+      tag: "4c2773e85b01@sha256:45d7da4687718a364d01ec3702206b6663ec62c108040a470c2d1c2adb17310e"
+  payment:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/payment
+      tag: "4c2773e85b01@sha256:b7e6b2f701c4515dc131a6ed35499bf49a56c1b92672e7059179d714f4e4d50e"
+  product-catalog:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/product-catalog
+      tag: "4c2773e85b01@sha256:2811452527c2d6fa0db58c7c3ed45adc51a149396717f28c2385ea920c8bf686"
+  product-reviews:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/product-reviews
+      tag: "4c2773e85b01@sha256:b31ca9a64e1cb1ad47fe8d1f4ecc3c9972d31ca51179570668ea28754a19cc1f"
+  quote:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/quote
+      tag: "4c2773e85b01@sha256:125245e0f914442c8593f65c42ff21b07e2dfbc039f9f5b80abb606d3981e412"
+  recommendation:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/recommendation
+      tag: "4c2773e85b01@sha256:773fe71f4604f147ff323f2f7391b3dcdc5024a4867ca031713ea6040801df73"
+  shipping:
+    imageOverride:
+      repository: srelabjrto3qz5qprie.azurecr.io/sre-demo/base/shipping
+      tag: "4c2773e85b01@sha256:8825ea1200c66507ccea96d48e9b6baeb9249ee003228425e5e70785ade7dda0"
