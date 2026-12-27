@@ -1,0 +1,72 @@
+name: Symptom check
+
+# Pull requests with the label `fix`: does the change remove what the user sees? The shop's
+# cart and checkout run in Docker on the runner, first as they are on main, then with the
+# change, under the same traffic (deploy/symptom-check.sh). The result is a comment for the
+# person who reviews the fix; it is not a required check, because a symptom that needs the
+# cluster (load, limits, network) does not show up here.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: symptom-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    if: contains(github.event.pull_request.labels.*.name, 'fix')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Main and this change under the same traffic
+        run: |
+          set -o pipefail
+          deploy/symptom-check.sh "origin/$GITHUB_BASE_REF" | tee symptom.md
+      - if: always()
+        run: cat symptom.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: symptom
+          path: symptom.md
+
+  # Its own job: the code of the pull request never runs next to a token that can write.
+  comment:
+    needs: compare
+    if: always() && needs.compare.result != 'skipped' && needs.compare.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: symptom
+      - name: One comment, updated on every push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [ -s symptom.md ] || echo "The comparison did not finish: see the [run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)." > symptom.md
+          { echo "<!-- symptom-check -->"; echo "### Does the fix remove the symptom?"; echo
+            head -c 5000 symptom.md; echo; echo "Commit ${SHA:0:7}."; } > body.md
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- symptom-check -->"))) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@body.md --silent
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@body.md --silent
+          fi
