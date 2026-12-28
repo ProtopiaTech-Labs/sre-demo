@@ -1,0 +1,80 @@
+name: Bot PR guard
+
+# Required check on main. Pull requests by the agent (protopia-sre-agent[bot]) may change
+# only service code (src/<service>/, not the feature flags in src/flagd/) and
+# observability/ (dashboards, alert rules), and alert rules must not set the labels
+# that start the agent (sre_agent, holmes). Pull requests by people pass.
+# Nothing from the pull request is checked out or run: the changed files and their
+# contents come from the API and are only read.
+#
+# pull_request, not pull_request_target: GitHub blocks pull_request_target in public
+# repositories by default since 2026-12-02 (the run fails at startup and the required
+# check never reports). With pull_request this file comes from the pull request's
+# branch, which still cannot weaken it: the agent's App has no Workflows permission, so
+# GitHub rejects its pushes under .github/workflows/, and pull requests by people pass
+# anyway (main also requires an approving review).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Files changed by the agent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$AUTHOR" != "protopia-sre-agent[bot]" ]; then
+            echo "Pull request by $AUTHOR, not the agent: nothing to check."
+            exit 0
+          fi
+          cat > "$RUNNER_TEMP/labels.py" <<'PY'
+          import sys, yaml
+          def keys(node, seen):
+              if id(node) in seen:
+                  return
+              seen.add(id(node))
+              if isinstance(node, yaml.MappingNode):
+                  for k, v in node.value:
+                      yield str(k.value).strip().lower()
+                      yield from keys(k, seen)
+                      yield from keys(v, seen)
+              elif isinstance(node, yaml.SequenceNode):
+                  for v in node.value:
+                      yield from keys(v, seen)
+          found = [k for doc in yaml.compose_all(sys.stdin.read()) for k in keys(doc, set())]
+          sys.exit(1 if {"sre_agent", "holmes"} & set(found) else 0)
+          PY
+          bad=0
+          while IFS=$'\t' read -r status file previous; do
+            for path in "$file" $previous; do
+              case "$path" in
+                src/flagd/*) echo "::error::$path — the agent may not change feature flags"; bad=1 ;;
+                src/*/*|observability/dashboards/*|observability/alerts/*) ;;
+                *) echo "::error::$path — the agent may change only src/<service>/ and observability/"; bad=1 ;;
+              esac
+            done
+            if [[ "$file" == observability/alerts/* && "$status" != removed ]]; then
+              # Parsed, not searched: a quoted or escaped key is the same label. A file that
+              # does not parse fails the check.
+              if ! gh api "repos/$REPO/contents/$file?ref=$HEAD_SHA" --jq .content | base64 -d |
+                  python3 "$RUNNER_TEMP/labels.py"; then
+                echo "::error::$file does not parse or sets the label sre_agent or holmes, which starts the agent"
+                bad=1
+              fi
+            fi
+          done < <(gh api --paginate "repos/$REPO/pulls/$PR/files" \
+                     --jq '.[] | [.status, .filename, (.previous_filename // "")] | @tsv')
+          [ "$bad" -eq 0 ] && echo "Agent's pull request touches only allowed paths."
+          exit "$bad"
